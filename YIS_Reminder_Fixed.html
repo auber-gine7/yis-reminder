@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YISリマインダー</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Helvetica Neue", sans-serif;
+    }
+
+    body {
+      background: #f5f0ff;
+      display: flex;
+      justify-content: center;
+      padding: 20px 0;
+      color: #333;
+    }
+
+    .app {
+      width: 375px;
+      height: 812px;
+      background: #ffffff;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      position: relative;
+      border: 1px solid #ddd;
+    }
+
+    header {
+      background: linear-gradient(135deg, #7c4dff, #9c6dff);
+      color: white;
+      text-align: center;
+      padding: 18px 16px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .screen {
+      display: none;
+      height: calc(100% - 130px);
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    h2 {
+      margin-bottom: 14px;
+      color: #6a1b9a;
+      font-size: 16px;
+    }
+
+    .card {
+      background: #faf7ff;
+      border: 1px solid #d9c8ff;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 3px 8px rgba(124, 77, 255, 0.08);
+    }
+
+    .task-title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .task-date {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .task-memo {
+      font-size: 13px;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    .task-range {
+      color: #7b5ea7;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 5px 10px;
+      background: #7c4dff;
+      color: white;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .edit-btn {
+      background: #9575cd;
+    }
+
+    .delete-btn {
+      background: #ef5350;
+    }
+
+    .complete-btn {
+      background: #66bb6a;
+    }
+
+    .restore-btn {
+      background: #42a5f5;
+      margin-top: 12px;
+    }
+
+    .toggle-button {
+      margin-bottom: 14px;
+      font-size: 14px;
+      padding: 10px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #cbb3ff;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      padding: 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #7c4dff, #9c6dff);
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .setting-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding: 12px;
+      background: #faf7ff;
+      border-radius: 14px;
+      border: 1px solid #ddd;
+    }
+
+    .switch {
+      position: relative;
+      width: 50px;
+      height: 26px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #ccc;
+      border-radius: 30px;
+      transition: 0.3s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+
+    .switch input:checked + .slider {
+      background: #7c4dff;
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(24px);
+    }
+
+    nav {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      display: flex;
+      background: white;
+      border-top: 1px solid #ddd;
+      height: 55px;
+    }
+
+    nav button {
+      padding: 0;
+      border-radius: 0;
+      background: none;
+    }
+
+    .nav-btn {
+      flex: 1;
+      border: none;
+      background: none;
+      font-size: 11px;
+      color: #666;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: #7c4dff;
+      font-weight: bold;
+    }
+
+    .icon {
+      font-size: 18px;
+      }
+  
+      .dark-mode{
+        background:#121212 !important;
+        color:#eee !important;
+      }
+      .dark-mode .app,
+      .dark-mode .screen,
+      .dark-mode .card,
+      .dark-mode .setting-item{
+        background:#1e1e1e !important;
+        color:#eee !important;
+      }
+      .dark-mode input,
+      .dark-mode select{
+        background:#2a2a2a !important;
+        color:#fff !important;
+      }
+
+      .ai-button-area {
+      display: flex;
+      gap: 5px;
+      margin-top: 12px;
+      }
+
+      .ai-menu-btn {
+        flex: 1;
+        margin-bottom: 8px;
+        padding: 10px;
+        font-size: 13px;
+        border-radius: 12px;
+      }
+
+      .ai-sent {
+        padding: 10px;
+        font-size: 14px;
+        border-radius: 12px;
+        margin-top: 5px;
+      }
+
+      .message{
+        margin-bottom: 1px;
+
+      }
+</style>
+</head>
+
+<body>
+  <div class="app">
+    <header>YISリマインダー</header>
+<div id="stats-panel" style="padding:10px 16px;background:#faf7ff;border-bottom:1px solid #ddd;">
+  <div>今週の提出：<span id="week-count">0</span>件
+  未完了：<span id="active-count">0</span>件
+  完了済み：<span id="completed-count">0</span>件</div>
+</div>
+
+    <!-- 一覧画面 -->
+    <section class="screen active" id="list-screen">
+      <h2>課題・テスト一覧</h2>
+
+      <div class="card">
+        <div class="task-title">数学 小テスト</div>
+        <div class="task-range">範囲：教科書P12〜20</div>
+        <div class="task-date">提出日：6月5日</div>
+        <span class="badge">テスト</span>
+
+        <div class="button-group">
+          <button class="action-btn edit-btn">修正</button>
+          <button class="action-btn delete-btn">削除</button>
+          <button class="action-btn complete-btn">完了</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="task-title">英語 ワーク提出</div>
+        <div class="task-range">範囲：Unit3〜Unit5</div>
+        <div class="task-date">提出日：6月7日</div>
+        <span class="badge">課題</span>
+
+        <div class="button-group">
+          <button class="action-btn edit-btn">修正</button>
+          <button class="action-btn delete-btn">削除</button>
+          <button class="action-btn complete-btn">完了</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="task-title">理科 レポート</div>
+        <div class="task-range">範囲：実験1〜3</div>
+        <div class="task-date">提出日：6月10日</div>
+        <span class="badge">課題</span>
+
+        <div class="button-group">
+          <button class="action-btn edit-btn">修正</button>
+          <button class="action-btn delete-btn">削除</button>
+          <button class="action-btn complete-btn">完了</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 登録画面 -->
+    <section class="screen" id="add-screen">
+      <h2>テスト・課題登録</h2>
+
+      <input type="text" id="task-title-input" placeholder="タイトルを入力" />
+
+      <select id="task-type-input">
+        <option>種類を選択</option>
+        <option>テスト</option>
+        <option>課題</option>
+        <option>その他</option>
+      </select>
+
+      <input type="date" id="task-date-input" />
+
+      <input type="text" id="task-range-input" placeholder="範囲を入力" />
+
+      <input type="text" id="task-memo-input" placeholder="メモを入力">
+
+      <button id="save-button">登録する</button>
+    </section>
+
+    <!-- 完了済み画面 -->
+    <section class="screen" id="completed-screen">
+      <h2>完了済みタスク</h2>
+
+      <button class="toggle-button" id="toggle-completed-btn">完了済みを非表示</button>
+
+      <div id="completed-task-list"></div>
+    </section>
+
+    
+<section class="screen" id="calendar-screen">
+<h2>カレンダー</h2>
+<input type="month" id="calendar-month">
+<div id="calendar-view"></div>
+</section>
+
+
+          <!-- AI画面 -->
+      <section class="screen" id="ai-screen">
+
+      <h2>AI相談</h2>
+
+      <div id="chat-area" style="
+      height:430px;
+      overflow-y:auto;
+      background:#faf7ff;
+      padding:10px;
+      border-radius:12px;
+      margin-bottom:10px;
+      ">
+
+      <div>
+      🤖 YIS Navi：<br>
+      こんにちは！<br>
+      課題や予定について相談できます。
+      </div>
+
+      </div>
+
+
+        <div class="ai-button-area">
+
+        <button id="today-task-btn" class="ai-menu-btn">
+        📌 今日やるべき課題
+        </button>
+
+        <button id="study-plan-btn" class="ai-menu-btn">
+        📚 勉強計画
+        </button>
+
+        </div>
+
+      <input 
+      id="ai-input"
+      type="text"
+      class="message"
+      placeholder="メッセージを入力"
+      />
+
+      <button id="ai-send" class="ai-sent">
+      送信
+      </button>
+
+
+      </section>
+      <!-- 通知設定画面 -->
+    <section class="screen" id="setting-screen">
+      <h2>リマインド通知設定</h2>
+
+      <div class="setting-item">
+        <span>当日に通知</span>
+        <label class="switch">
+          <input type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <span>前日に通知</span>
+        <label class="switch">
+          <input type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <span>3日前に通知</span>
+        <label class="switch">
+          <input type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <span>1週間前に通知</span>
+        <label class="switch">
+          <input type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+
+      <div class="setting-item">
+        <span>通知音を有効化</span>
+        <label class="switch">
+          <input type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <span>🌙 ダークモード</span>
+        <label class="switch">
+          <input type="checkbox" id="dark-mode-toggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ナビゲーション -->
+    <nav>
+      <button class="nav-btn active" data-target="list-screen">
+        <div class="icon">📋</div>
+        一覧
+      </button>
+
+      <button class="nav-btn" data-target="add-screen">
+        <div class="icon">➕</div>
+        登録
+      </button>
+
+      <button class="nav-btn" data-target="completed-screen">
+        <div class="icon">✅</div>
+        完了
+      </button>
+
+      <button class="nav-btn" data-target="setting-screen">
+        <div class="icon">🔔</div>
+        通知
+      </button>
+    
+      <button class="nav-btn" data-target="calendar-screen">
+      <div class="icon">📅</div>
+      カレンダー
+      </button>
+
+      <button class="nav-btn" data-target="ai-screen">
+      <div class="icon">🤖</div>
+      AI
+      </button>
+      </nav>
+        </div>
+
+  
+<script>
+const navButtons = document.querySelectorAll('.nav-btn');
+const screens = document.querySelectorAll('.screen');
+
+const titleInput = document.getElementById('task-title-input');
+const typeInput = document.getElementById('task-type-input');
+const dateInput = document.getElementById('task-date-input');
+const rangeInput = document.getElementById('task-range-input');
+const memoInput = document.getElementById('task-memo-input');
+const saveButton = document.getElementById('save-button');
+
+const completedTaskList = document.getElementById('completed-task-list');
+const toggleCompletedBtn = document.getElementById('toggle-completed-btn');
+
+const listScreen = document.getElementById('list-screen');
+const listTitle = listScreen.querySelector('h2');
+
+// 検索欄とフィルターUIを追加
+const searchContainer = document.createElement('div');
+searchContainer.style.marginBottom = '14px';
+searchContainer.innerHTML = `
+  <input type="text" id="search-input" placeholder="タイトルで検索" />
+  <select id="filter-input">
+    <option value="all">全て</option>
+    <option value="課題">課題</option>
+    <option value="テスト">テスト</option>
+    <option value="その他">その他</option>
+  </select>
+`;
+listTitle.insertAdjacentElement('afterend', searchContainer);
+
+const searchInput = document.getElementById('search-input');
+const filterInput = document.getElementById('filter-input');
+
+let editingCard = null;
+
+function showScreen(targetId) {
+  navButtons.forEach(btn => btn.classList.remove('active'));
+  screens.forEach(screen => screen.classList.remove('active'));
+
+  document
+    .querySelector(`[data-target="${targetId}"]`)
+    .classList.add('active');
+
+  document
+    .getElementById(targetId)
+    .classList.add('active');
+}
+
+navButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    showScreen(button.dataset.target);
+  });
+});
+
+function calculateRemainingDays(dateText) {
+  const match = dateText.match(/(\d+)月(\d+)日/);
+  if (!match) return '';
+
+  const month = parseInt(match[1], 10);
+  const day = parseInt(match[2], 10);
+
+  const now = new Date();
+  const target = new Date(now.getFullYear(), month - 1, day);
+
+  const diff = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+
+  if (diff > 1) return `あと${diff}日`;
+  if (diff === 1) return '明日';
+  if (diff === 0) return '今日';
+  return `${Math.abs(diff)}日経過`;
+}
+
+function updateRemainingLabel(card) {
+  let label = card.querySelector('.remaining-label');
+  if (!label) {
+    label = document.createElement('div');
+    label.className = 'remaining-label';
+    label.style.color = '#ff7043';
+    label.style.fontSize = '13px';
+    label.style.marginTop = '4px';
+    card.querySelector('.task-date').insertAdjacentElement('afterend', label);
+  }
+
+  label.textContent = calculateRemainingDays(
+    card.querySelector('.task-date').textContent
+  );
+}
+
+function sortTasks(container) {
+  const cards = Array.from(container.querySelectorAll('.card'));
+
+  cards.sort((a, b) => {
+    const textA = a.querySelector('.task-date')
+      .textContent.replace('提出日：', '');
+
+    const textB = b.querySelector('.task-date')
+      .textContent.replace('提出日：', '');
+
+    const matchA = textA.match(/(\d+)月(\d+)日/);
+    const matchB = textB.match(/(\d+)月(\d+)日/);
+
+    if (!matchA || !matchB) return 0;
+
+    const valueA =
+      parseInt(matchA[1]) * 100 +
+      parseInt(matchA[2]);
+
+    const valueB =
+      parseInt(matchB[1]) * 100 +
+      parseInt(matchB[2]);
+
+    return valueA - valueB;
+  });
+
+  cards.forEach(card => container.appendChild(card));
+}
+
+function applyFilterAndSearch() {
+  const keyword = searchInput.value.toLowerCase().trim();
+  const filter = filterInput.value;
+
+  listScreen.querySelectorAll('.card').forEach(card => {
+    const title = card.querySelector('.task-title')
+      .textContent.toLowerCase();
+
+    const type = card.querySelector('.badge').textContent;
+
+    const matchKeyword = title.includes(keyword);
+    const matchFilter =
+      filter === 'all' || type === filter;
+
+    card.style.display =
+      matchKeyword && matchFilter ? '' : 'none';
+  });
+}
+
+function saveToLocalStorage() {
+  const activeTasks = [];
+  listScreen.querySelectorAll('.card').forEach(card => {
+    activeTasks.push({
+      title: card.querySelector('.task-title').textContent,
+      type: card.querySelector('.badge').textContent,
+      range: card.querySelector('.task-range')
+        .textContent.replace('範囲：', ''),
+
+      memo: card.querySelector('.task-memo')
+      ? card.querySelector('.task-memo').textContent.replace('メモ：','')
+      :'',
+
+      date: card.querySelector('.task-date')
+        .textContent.replace('提出日：', '')
+    });
+  });
+
+  const completedTasks = [];
+  completedTaskList.querySelectorAll('.card').forEach(card => {
+    completedTasks.push({
+      title: card.querySelector('.task-title').textContent,
+      type: card.querySelector('.badge').textContent,
+      range: card.querySelector('.task-range')
+        .textContent.replace('範囲：', ''),
+      date: card.querySelector('.task-date')
+        .textContent.replace('提出日：', '')
+    });
+  });
+
+  localStorage.setItem(
+    'yis_active_tasks',
+    JSON.stringify(activeTasks)
+  );
+
+  localStorage.setItem(
+    'yis_completed_tasks',
+    JSON.stringify(completedTasks)
+  );
+}
+
+function createCard(data, completed = false) {
+  const card = document.createElement('div');
+  card.className = 'card';
+
+    card.innerHTML = `
+        <div class="task-title">${data.title}</div>
+        <div class="task-range">範囲：${data.range}</div>
+        <div class="task-date">提出日：${data.date}</div>
+        <div class="task-memo">メモ：${data.memo || ''}</div>
+        <span class="badge">${data.type}</span>
+    `;
+
+  updateRemainingLabel(card);
+
+  if (!completed) {
+    const buttonGroup = document.createElement('div');
+    buttonGroup.className = 'button-group';
+    buttonGroup.innerHTML = `
+      <button class="action-btn edit-btn">修正</button>
+      <button class="action-btn delete-btn">削除</button>
+      <button class="action-btn complete-btn">完了</button>
+    `;
+    card.appendChild(buttonGroup);
+    addCardEvents(card);
+  } else {
+    const restoreButton = document.createElement('button');
+    restoreButton.textContent = '一覧に戻す';
+    restoreButton.className = 'action-btn restore-btn';
+
+    restoreButton.addEventListener('click', () => {
+      const restoredData = {
+        title: card.querySelector('.task-title').textContent,
+        type: card.querySelector('.badge').textContent,
+        range: card.querySelector('.task-range')
+          .textContent.replace('範囲：', ''),
+        date: card.querySelector('.task-date')
+          .textContent.replace('提出日：', '')
+      };
+
+      const restoredCard = createCard(restoredData, false);
+
+      listScreen.appendChild(restoredCard);
+
+      sortTasks(listScreen);
+      applyFilterAndSearch();
+      saveToLocalStorage();
+
+      card.remove();
+    });
+
+    card.appendChild(restoreButton);
+  }
+
+  return card;
+}
+
+function addCardEvents(card) {
+  const deleteBtn = card.querySelector('.delete-btn');
+  const completeBtn = card.querySelector('.complete-btn');
+  const editBtn = card.querySelector('.edit-btn');
+
+  deleteBtn.addEventListener('click', () => {
+    if (confirm('削除しますか？')) {
+      card.remove();
+      saveToLocalStorage();
+    }
+  });
+
+  editBtn.addEventListener('click', () => {
+    editingCard = card;
+
+    titleInput.value =
+      card.querySelector('.task-title').textContent;
+
+    typeInput.value =
+      card.querySelector('.badge').textContent;
+
+    rangeInput.value =
+      card.querySelector('.task-range')
+        .textContent.replace('範囲：', '');
+
+    memoInput.value =
+      card.querySelector('.task-memo')
+        ? card.querySelector('.task-memo').textContent.replace('メモ：','')
+        : '';
+
+    // 日付も読み込む
+    const dateText = card.querySelector('.task-date')
+      .textContent.replace('提出日：', '');
+
+    const match = dateText.match(/(\d+)月(\d+)日/);
+
+    if (match) {
+      const year = new Date().getFullYear();
+      const month = String(parseInt(match[1], 10)).padStart(2, '0');
+      const day = String(parseInt(match[2], 10)).padStart(2, '0');
+      dateInput.value = `${year}-${month}-${day}`;
+    }
+
+    saveButton.textContent = '修正を保存';
+
+    showScreen('add-screen');
+  });
+
+  completeBtn.addEventListener('click', () => {
+    const data = {
+      title: card.querySelector('.task-title').textContent,
+      type: card.querySelector('.badge').textContent,
+      range: card.querySelector('.task-range')
+        .textContent.replace('範囲：', ''),
+      date: card.querySelector('.task-date')
+        .textContent.replace('提出日：', '')
+    };
+
+    const completedCard = createCard(data, true);
+
+    completedTaskList.prepend(completedCard);
+
+    sortTasks(completedTaskList);
+
+    card.remove();
+
+    saveToLocalStorage();
+  });
+}
+
+// 初期カードに残り日数とイベントを設定
+document.querySelectorAll('#list-screen .card').forEach(card => {
+  updateRemainingLabel(card);
+  addCardEvents(card);
+});
+
+// 保存ボタン
+saveButton.addEventListener('click', () => {
+  const title = titleInput.value.trim();
+  const type = typeInput.value;
+  const range = rangeInput.value.trim();
+  const memo = memoInput.value.trim();
+
+  if (!title || !range || !dateInput.value || type === '種類を選択') {
+    alert('すべて入力してください');
+    return;
+  }
+
+  const d = new Date(dateInput.value);
+
+  const formattedDate =
+    `${d.getMonth() + 1}月${d.getDate()}日`;
+
+  const data = {
+    title,
+    type,
+    range,
+    memo,
+    date: formattedDate
+  };
+
+  if (editingCard) {
+    editingCard.querySelector('.task-title')
+      .textContent = data.title;
+
+    editingCard.querySelector('.badge')
+      .textContent = data.type;
+
+    editingCard.querySelector('.task-range')
+      .textContent = '範囲：' + data.range;
+
+    editingCard.querySelector('.task-date')
+      .textContent = '提出日：' + data.date;
+
+    editingCard.querySelector('.task-memo')
+      .textContent = 'メモ：' + data.memo;
+
+    updateRemainingLabel(editingCard);
+
+    editingCard = null;
+
+    saveButton.textContent = '登録する';
+  } else {
+    const newCard = createCard(data, false);
+
+    listScreen.appendChild(newCard);
+  }
+
+  titleInput.value = '';
+  typeInput.selectedIndex = 0;
+  dateInput.value = '';
+  rangeInput.value = '';
+  memoInput.value = '';
+
+  sortTasks(listScreen);
+
+  applyFilterAndSearch();
+
+  saveToLocalStorage();
+
+  showScreen('list-screen');
+});
+
+// 完了済み表示切替
+toggleCompletedBtn.addEventListener('click', () => {
+  completedTaskList.classList.toggle('hidden');
+
+  toggleCompletedBtn.textContent =
+    completedTaskList.classList.contains('hidden')
+      ? '完了済みを表示'
+      : '完了済みを非表示';
+});
+
+// 検索とフィルター
+searchInput.addEventListener('input', applyFilterAndSearch);
+filterInput.addEventListener('change', applyFilterAndSearch);
+
+// localStorageから読み込み
+function loadFromLocalStorage() {
+  const savedActive = localStorage.getItem('yis_active_tasks');
+  const savedCompleted = localStorage.getItem('yis_completed_tasks');
+
+  if (savedActive) {
+    listScreen.querySelectorAll('.card').forEach(card => card.remove());
+
+    JSON.parse(savedActive).forEach(task => {
+      const card = createCard(task, false);
+      listScreen.appendChild(card);
+    });
+  }
+
+  if (savedCompleted) {
+    completedTaskList.innerHTML = '';
+
+    JSON.parse(savedCompleted).forEach(task => {
+      const card = createCard(task, true);
+      completedTaskList.appendChild(card);
+    });
+  }
+
+  sortTasks(listScreen);
+  sortTasks(completedTaskList);
+}
+
+loadFromLocalStorage();
+applyFilterAndSearch();
+
+function updateStats(){
+ const active=document.querySelectorAll('#list-screen .card').length;
+ const completed=document.querySelectorAll('#completed-task-list .card').length;
+
+ document.getElementById('active-count').textContent=active;
+ document.getElementById('completed-count').textContent=completed;
+
+ const now=new Date();
+ const weekEnd=new Date(now);
+ weekEnd.setDate(now.getDate()+7);
+
+ let week=0;
+ document.querySelectorAll('#list-screen .card').forEach(card=>{
+   const txt=card.querySelector('.task-date').textContent.replace('提出日：','');
+   const m=txt.match(/(\d+)月(\d+)日/);
+   if(!m) return;
+   const d=new Date(now.getFullYear(),m[1]-1,m[2]);
+   if(d>=now && d<=weekEnd) week++;
+ });
+ document.getElementById('week-count').textContent=week;
+}
+
+function renderCalendar(){
+ const box=document.getElementById('calendar-view');
+ const monthInput=document.getElementById('calendar-month');
+ if(!box || !monthInput) return;
+
+ const selected=monthInput.value;
+ let html='';
+
+ document.querySelectorAll('#list-screen .card').forEach(card=>{
+   const date=card.querySelector('.task-date').textContent.replace('提出日：','');
+   const title=card.querySelector('.task-title').textContent;
+
+   if(selected){
+      const m=date.match(/(\d+)月/);
+      if(m){
+         const targetMonth=String(m[1]).padStart(2,'0');
+         if(!selected.endsWith('-'+targetMonth)) return;
+      }
+   }
+
+   html += `<div class="card">${date} - ${title}</div>`;
+ });
+
+ box.innerHTML=html || '予定なし';
+}
+
+const darkToggle=document.getElementById('dark-mode-toggle');
+if(darkToggle){
+ const saved=localStorage.getItem('dark_mode')==='true';
+ darkToggle.checked=saved;
+ document.body.classList.toggle('dark-mode',saved);
+
+ darkToggle.addEventListener('change',()=>{
+   document.body.classList.toggle('dark-mode',darkToggle.checked);
+   localStorage.setItem('dark_mode',darkToggle.checked);
+ });
+}
+
+document.addEventListener('click',()=>{
+ setTimeout(()=>{
+   updateStats();
+   renderCalendar();
+ },50);
+});
+
+const monthInput=document.getElementById('calendar-month');
+if(monthInput){
+ monthInput.addEventListener('change',renderCalendar);
+}
+
+// AIチャット機能
+
+// =====================
+// YIS Navi AI機能
+// =====================
+
+const aiInput = document.getElementById("ai-input");
+const aiSend = document.getElementById("ai-send");
+const chatArea = document.getElementById("chat-area");
+
+const todayTaskBtn = document.getElementById("today-task-btn");
+const studyPlanBtn = document.getElementById("study-plan-btn");
+
+
+// AIの返答表示
+function showAIMessage(text){
+
+ const aiMsg = document.createElement("div");
+
+ aiMsg.style.marginTop="10px";
+
+ aiMsg.innerHTML =
+ "🤖 YIS Navi：<br>" + text;
+
+ chatArea.appendChild(aiMsg);
+
+ chatArea.scrollTop =
+ chatArea.scrollHeight;
+
+}
+
+
+// 今日やるべき課題
+function getTodayTask(){
+
+ const cards =
+ document.querySelectorAll("#list-screen .card");
+
+
+ if(cards.length === 0){
+   return "現在登録されている課題はありません。";
+ }
+
+
+ let target = null;
+ let min = 999999;
+
+
+ cards.forEach(card=>{
+
+   const date =
+   card.querySelector(".task-date")
+   .textContent
+   .replace("提出日：","");
+
+
+   const match =
+   date.match(/(\d+)月(\d+)日/);
+
+
+   if(match){
+
+    const value =
+    Number(match[1])*100+
+    Number(match[2]);
+
+
+    if(value < min){
+
+      min=value;
+      target=card;
+
+    }
+
+   }
+
+ });
+
+
+ if(target){
+
+ return `
+今日優先するなら<br><br>
+
+📌 ${target.querySelector(".task-title").textContent}<br>
+
+${target.querySelector(".task-date").textContent}<br><br>
+
+提出日が近い課題から進めるのがおすすめです。
+`;
+
+ }
+
+
+ return "おすすめの課題を見つけられませんでした。";
+
+}
+
+
+// 勉強計画
+function getStudyPlan(){
+
+return `
+📚 勉強計画例<br><br>
+
+1日目：範囲確認<br>
+2日目：問題演習<br>
+3日目：間違い直し<br>
+4日目：苦手部分復習<br>
+5日目：最終確認<br><br>
+
+無理せず少しずつ進めましょう！
+`;
+
+}
+
+
+// 今日の課題ボタン
+
+todayTaskBtn.addEventListener("click",()=>{
+
+ showAIMessage(
+ getTodayTask()
+ );
+
+});
+
+
+// 勉強計画ボタン
+
+studyPlanBtn.addEventListener("click",()=>{
+
+ showAIMessage(
+ getStudyPlan()
+ );
+
+});
+
+
+// 自由入力
+
+aiSend.addEventListener("click",()=>{
+
+
+ const message =
+ aiInput.value.trim();
+
+
+ if(!message)return;
+
+
+ const userMsg =
+ document.createElement("div");
+
+
+ userMsg.style.marginTop="10px";
+
+
+ userMsg.innerHTML =
+ "👤 あなた：<br>"+message;
+
+
+ chatArea.appendChild(userMsg);
+
+
+
+ if(message.includes("課題")){
+
+   showAIMessage(
+   getTodayTask()
+   );
+
+ }
+
+ else if(
+ message.includes("計画") ||
+ message.includes("勉強")
+ ){
+
+   showAIMessage(
+   getStudyPlan()
+   );
+
+ }
+
+ else{
+
+   showAIMessage(
+   "その質問はまだ調整中です！もう少しお待ちください！"
+   );
+
+ }
+
+
+ aiInput.value="";
+
+
+});
+
+updateStats();
+renderCalendar();
+
+</script>
+
+</body>
+</html>
